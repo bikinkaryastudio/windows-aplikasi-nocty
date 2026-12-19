@@ -2,7 +2,7 @@
    NOCTY — MainStage (Zona 2: Area konten tengah, scrollable)
    ============================================================================ */
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import type { Variants } from "framer-motion";
 import {
   ArrowLeft,
@@ -159,10 +159,18 @@ export const MainStage = ({
               {!searchLoading &&
                 !searchError &&
                 searchResults.map((track) => (
-                  <button
+                  <div
+                    role="button"
+                    tabIndex={0}
                     key={track.id}
                     onClick={() => onPlayTrack(track, searchResults)}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-all duration-200 hover:border-white/10 hover:bg-white/5"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onPlayTrack(track, searchResults);
+                      }
+                    }}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-all duration-200 hover:border-white/10 hover:bg-white/5 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400"
                   >
                     <div
                       className="w-10 h-10 rounded-lg shrink-0"
@@ -203,7 +211,7 @@ export const MainStage = ({
                       <Heart size={14} strokeWidth={track.liked ? 0 : 2} />
                     </button>
                     <Play size={14} className="shrink-0 text-emerald-400" />
-                  </button>
+                  </div>
                 ))}
             </div>
           </section>
@@ -270,28 +278,25 @@ export const MainStage = ({
               <span className="text-xs text-muted">Updated daily</span>
             </div>
             <div className="space-y-1">
-              <AnimatePresence mode="wait">
-                {mockTracks.map((track, idx) => (
-                  <motion.div
-                    key={track.id}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    variants={listItemVariants}
-                    transition={{ delay: idx * 0.04 }}
-                    className="group relative"
-                  >
-                    <TrackRow
-                      track={track}
-                      index={idx + 1}
-                      isPlaying={activeTrackId === track.id && isPlaying}
-                      liked={track.liked}
-                      onPlay={() => onPlayTrack(track, mockTracks)}
-                      onToggleLike={() => onToggleLike(track.id)}
-                    />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+              {mockTracks.map((track, idx) => (
+                <motion.div
+                  key={track.id}
+                  initial="hidden"
+                  animate="visible"
+                  variants={listItemVariants}
+                  transition={{ delay: idx * 0.04 }}
+                  className="group relative"
+                >
+                  <TrackRow
+                    track={track}
+                    index={idx + 1}
+                    isPlaying={activeTrackId === track.id && isPlaying}
+                    liked={track.liked}
+                    onPlay={() => onPlayTrack(track, mockTracks)}
+                    onToggleLike={() => onToggleLike(track.id)}
+                  />
+                </motion.div>
+              ))}
             </div>
           </section>
         </section>
@@ -321,13 +326,22 @@ const TrackRow = ({
   onToggleLike,
 }: TrackRowProps) => {
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onPlay}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onPlay();
+        }
+      }}
       className="
         w-full flex items-center gap-3 px-3 py-2.5 rounded-xl
         transition-all duration-200
         hover:bg-white/5 hover:border-white/5 border border-transparent
-        focus:outline-none
+        focus:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400
+        cursor-pointer
       "
     >
       <span className="w-4 text-xs text-muted font-mono">{index}</span>
@@ -370,7 +384,11 @@ const TrackRow = ({
         >
           <Heart size={14} strokeWidth={liked ? 0 : 2} />
         </button>
-        <button className="btn-icon p-1" title="More">
+        <button
+          className="btn-icon p-1"
+          title="More"
+          onClick={(e) => e.stopPropagation()}
+        >
           <MoreHorizontal size={14} strokeWidth={2} />
         </button>
       </div>
@@ -381,7 +399,7 @@ const TrackRow = ({
           <Clock size={14} className="text-emerald-400" />
         </div>
       )}
-    </button>
+    </div>
   );
 };
 
