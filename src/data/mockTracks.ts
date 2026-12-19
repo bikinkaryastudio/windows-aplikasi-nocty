@@ -16,6 +16,8 @@ export type Track = {
   liked: boolean;
   synced: boolean; // synced from Spotify / YT Music
   offline: boolean;
+  /** Streamable preview URL (iTunes 30s preview). Tanpa ini, engine audio tidak bisa memutar. */
+  previewUrl?: string;
 };
 
 export type Artist = {

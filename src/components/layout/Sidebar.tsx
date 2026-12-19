@@ -11,9 +11,12 @@ import {
   Heart,
   Download,
   ListMusic,
+  Play,
+  Loader2,
+  SearchX,
 } from "lucide-react";
 import { mockPlaylists } from "@/data/mockTracks";
-import type { Playlist } from "@/data/mockTracks";
+import type { Playlist, Track } from "@/data/mockTracks";
 
 export type NavItem =
   | "home"
@@ -27,6 +30,12 @@ export type NavItem =
 type SidebarProps = {
   activeRoute: NavItem;
   onNavigate: (route: NavItem) => void;
+  query: string;
+  onQueryChange: (value: string) => void;
+  searchResults: Track[];
+  searchLoading: boolean;
+  searchError: string | null;
+  onPlayTrack: (track: Track, queue?: Track[]) => void;
 };
 
 const ICONS: Record<string, ReactNode> = {
@@ -54,8 +63,15 @@ const LIBRARY_ITEMS: { id: NavItem; label: string; icon: keyof typeof ICONS }[] 
 export const Sidebar = ({
   activeRoute,
   onNavigate,
+  query,
+  onQueryChange,
+  searchResults,
+  searchLoading,
+  searchError,
+  onPlayTrack,
 }: SidebarProps) => {
   const [hovered, setHovered] = useState<NavItem | null>(null);
+  const showResults = query.trim().length > 0;
 
   return (
     <aside
@@ -92,14 +108,78 @@ export const Sidebar = ({
             </span>
             <input
               type="text"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Cari lagu, artis, playlist…"
-              className="search-capsule w-full pl-8"
+              className="search-capsule w-full pl-8 pr-8"
               onMouseDown={(e) => e.stopPropagation()}
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted text-xs">
               🔍
             </span>
+            {query.trim().length > 0 && (
+              <button
+                className="absolute right-8 top-1/2 -translate-y-1/2 text-muted hover:text-white"
+                onClick={() => onQueryChange("")}
+                aria-label="Bersihkan pencarian"
+              >
+                ✕
+              </button>
+            )}
           </div>
+
+          {/* Search results dropdown (iTunes) — tampil saat mengetik */}
+          {showResults && (
+            <div className="mt-2 overflow-y-auto thin-scrollbar max-h-[40vh] rounded-xl glass border border-white/10 bg-black/40 backdrop-blur-md">
+              <div className="px-3 py-2 text-[10px] uppercase tracking-wider text-muted font-semibold">
+                Hasil Pencarian
+              </div>
+              {searchLoading && (
+                <div className="flex items-center gap-2 px-3 py-3 text-xs text-white/60">
+                  <Loader2 size={12} className="animate-spin" />
+                  Mencari…
+                </div>
+              )}
+              {!searchLoading && searchError && (
+                <div className="flex items-center gap-2 px-3 py-3 text-xs text-red-300">
+                  <SearchX size={12} />
+                  {searchError}
+                </div>
+              )}
+              {!searchLoading && !searchError && searchResults.length === 0 && (
+                <div className="px-3 py-3 text-xs text-white/50">
+                  Tidak ada hasil untuk "{query.trim()}"
+                </div>
+              )}
+              {!searchLoading &&
+                !searchError &&
+                searchResults.map((track) => (
+                  <button
+                    key={track.id}
+                    onClick={() => onPlayTrack(track, searchResults)}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-white/10"
+                  >
+                    <div
+                      className="w-8 h-8 rounded-md shrink-0"
+                      style={{
+                        background: track.cover
+                          ? `url(${track.cover}) center/cover`
+                          : "linear-gradient(135deg,#4f46e5,#6ee7b7)",
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-medium text-white truncate">
+                        {track.title}
+                      </div>
+                      <div className="text-[10px] text-white/50 truncate">
+                        {track.artist} · {track.album}
+                      </div>
+                    </div>
+                    <Play size={12} className="shrink-0 text-emerald-400" />
+                  </button>
+                ))}
+            </div>
+          )}
         </div>
 
         {/* Main menu */}

@@ -1,0 +1,7 @@
+[[permission]]
+identifier = "allow-notch-control"
+description = "Allows the renderer to show/hide the notch window and set click-through."
+commands.allow = [
+  "set_notch_visible",
+  "set_notch_click_through",
+]

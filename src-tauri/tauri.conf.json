@@ -25,6 +25,20 @@
         "center": true,
         "alwaysOnTop": false,
         "skipTaskbar": false
+      },
+      {
+        "label": "notch",
+        "title": "NOCTY Notch",
+        "url": "index.html?window=notch",
+        "width": 260,
+        "height": 44,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false,
+        "center": true
       }
     ],
     "security": {

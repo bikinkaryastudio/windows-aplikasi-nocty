@@ -1,5 +1,4 @@
 use tauri::Manager;
-use tauri_plugin_log::LoggerBuilder;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -24,6 +23,29 @@ pub fn run() {
 
       Ok(())
     })
+    .invoke_handler(tauri::generate_handler![
+      set_notch_visible,
+      set_notch_click_through
+    ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
+}
+
+/// Show or hide the dynamic-island style `notch` window.
+#[tauri::command]
+fn set_notch_visible(app: tauri::AppHandle, visible: bool) -> tauri::Result<()> {
+  if let Some(window) = app.get_window("notch") {
+    window.set_visible(visible)?;
+  }
+  Ok(())
+}
+
+/// Enable/disable click-through on the `notch` window (ignores cursor events
+/// so clicks pass to the main window beneath it).
+#[tauri::command]
+fn set_notch_click_through(app: tauri::AppHandle, ignore: bool) -> tauri::Result<()> {
+  if let Some(window) = app.get_window("notch") {
+    window.set_ignore_cursor_events(ignore)?;
+  }
+  Ok(())
 }

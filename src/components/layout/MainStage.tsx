@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Heart,
   Clock,
+  Loader2,
 } from "lucide-react";
 import { mockTracks, formatDuration, formatPlays } from "@/data/mockTracks";
 import type { Track } from "@/data/mockTracks";
@@ -23,7 +24,11 @@ type MainStageProps = {
   activeRoute: string;
   nowPlaying: Track | null;
   isPlaying: boolean;
-  onPlayTrack: (track: Track) => void;
+  searchResults: Track[];
+  searchLoading: boolean;
+  searchError: string | null;
+  query: string;
+  onPlayTrack: (track: Track, queue?: Track[]) => void;
   onToggleLike: (id: string) => void;
   onToggleInspector: () => void;
 };
@@ -55,6 +60,10 @@ export const MainStage = ({
   activeRoute,
   nowPlaying,
   isPlaying,
+  searchResults,
+  searchLoading,
+  searchError,
+  query,
   onPlayTrack,
   onToggleLike,
   onToggleInspector,
@@ -73,7 +82,7 @@ export const MainStage = ({
     <div className="flex items-center gap-2">
       <button
         className="btn-icon hover:bg-white/10"
-        onClick={() => onPlayTrack(mockTracks[0])}
+        onClick={() => onPlayTrack(mockTracks[0], mockTracks)}
         title="Liked Songs"
       >
         <Heart size={16} />
@@ -97,10 +106,10 @@ export const MainStage = ({
         style={{ height: "56px" }}
       >
         <div className="flex items-center gap-3">
-          <button className="btn-icon" onClick={() => onPlayTrack(mockTracks[0])} title="Back">
+          <button className="btn-icon" onClick={() => onPlayTrack(mockTracks[0], mockTracks)} title="Back">
             <ArrowLeft size={16} strokeWidth={2} />
           </button>
-          <button className="btn-icon" onClick={() => onPlayTrack(mockTracks[1])} title="Forward">
+          <button className="btn-icon" onClick={() => onPlayTrack(mockTracks[1], mockTracks)} title="Forward">
             <ArrowRight size={16} strokeWidth={2} />
           </button>
           <div className="flex flex-col">
@@ -121,6 +130,85 @@ export const MainStage = ({
 
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto thin-scrollbar pb-20 relative">
+        {/* Search results (iTunes) — shown when the sidebar query is active */}
+        {query.trim().length > 0 && (
+          <section className="px-6 pt-6 pb-2">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
+                Hasil Pencarian
+              </h3>
+              <span className="text-xs text-muted">
+                "{query.trim()}" · iTunes
+              </span>
+            </div>
+            <div className="space-y-1">
+              {searchLoading && (
+                <div className="flex items-center gap-2 px-3 py-3 text-sm text-white/60">
+                  <Loader2 size={14} className="animate-spin" />
+                  Mencari di iTunes…
+                </div>
+              )}
+              {!searchLoading && searchError && (
+                <div className="px-3 py-3 text-sm text-red-300">{searchError}</div>
+              )}
+              {!searchLoading && !searchError && searchResults.length === 0 && (
+                <div className="px-3 py-3 text-sm text-white/50">
+                  Tidak ada lagu ditemukan.
+                </div>
+              )}
+              {!searchLoading &&
+                !searchError &&
+                searchResults.map((track) => (
+                  <button
+                    key={track.id}
+                    onClick={() => onPlayTrack(track, searchResults)}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition-all duration-200 hover:border-white/10 hover:bg-white/5"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-lg shrink-0"
+                      style={{
+                        background: track.cover
+                          ? `url(${track.cover}) center/cover`
+                          : "linear-gradient(135deg,#4f46e5,#6ee7b7)",
+                      }}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-sm font-medium text-white truncate">
+                          {track.title}
+                        </span>
+                        {track.explicit && (
+                          <span className="text-[10px] bg-white/10 px-1 py-0.5 rounded text-white/80">
+                            E
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-muted">
+                        <span className="truncate">{track.artist}</span>
+                        <span className="mx-1">•</span>
+                        <span className="truncate">{track.album}</span>
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted font-mono hidden md:block">
+                      {formatDuration(track.duration)}
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleLike(track.id);
+                      }}
+                      className={`btn-like ${track.liked ? "liked" : ""}`}
+                      title={track.liked ? "Unlike" : "Like"}
+                    >
+                      <Heart size={14} strokeWidth={track.liked ? 0 : 2} />
+                    </button>
+                    <Play size={14} className="shrink-0 text-emerald-400" />
+                  </button>
+                ))}
+            </div>
+          </section>
+        )}
+
         {/* Featured Artist Banner */}
         <section className="px-6 pt-8 pb-12">
           <motion.div
@@ -157,7 +245,7 @@ export const MainStage = ({
                   <div className="mt-5 flex items-center gap-3">
                     <button
                       className="btn-play flex items-center justify-center gap-2"
-                      onClick={() => onPlayTrack(mockTracks[0])}
+                      onClick={() => onPlayTrack(mockTracks[0], mockTracks)}
                     >
                       <Play size={18} />
                       <span className="font-bold text-[10px] uppercase tracking-wider">
@@ -198,7 +286,7 @@ export const MainStage = ({
                       index={idx + 1}
                       isPlaying={activeTrackId === track.id && isPlaying}
                       liked={track.liked}
-                      onPlay={() => onPlayTrack(track)}
+                      onPlay={() => onPlayTrack(track, mockTracks)}
                       onToggleLike={() => onToggleLike(track.id)}
                     />
                   </motion.div>
